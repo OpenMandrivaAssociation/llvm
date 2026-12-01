@@ -181,7 +181,7 @@
 # libc++ / libc++abi / libunwind for WASI. Needs wasi-libc's sysroot.
 # Default off so the first LLVM rebuild can land compiler-rt; then
 # rebuild with --with wasi_libcxx once wasi-libc is in the buildroot.
-%bcond_with wasi_libcxx
+%bcond_without wasi_libcxx
 
 # We set LLVM_VERSION_SUFFIX affects the soname of libraries. If unset,
 # LLVM_VERSION_SUFFIX is set to "git", resulting in libraries like
@@ -211,7 +211,7 @@ Release:	0.%{gitdate}.1
 Source0:	https://github.com/llvm/llvm-project/archive/refs/tags/llvmorg-%{ver}%{?relc:-%{relc}}.tar.gz
 # llvm-spirv-translator and friends
 Source20:	https://github.com/KhronosGroup/SPIRV-LLVM-Translator/archive/refs/heads/%{?spirv_is_main:master}%{!?spirv_is_main:llvm_release_%{major1}0}.tar.gz#/spirv-llvm-translator-%{ver}.tar.gz
-Release:	1
+Release:	2
 %endif
 # SPIRV-Headers: ship the newer of the SPIRV-Tools/DEPS pin and the
 # translator spirv-headers-tag.conf. Newer headers are a superset, and
