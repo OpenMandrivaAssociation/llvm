@@ -196,7 +196,7 @@
 
 Summary:	Low Level Virtual Machine (LLVM)
 Name:		llvm
-Version:	23.1.6%{?relc:~%{relc}}
+Version:	23.1.7%{?relc:~%{relc}}
 %define ver %(echo %{version} |cut -d'~' -f1)
 License:	Apache 2.0 with linking exception
 Group:		Development/Other
@@ -211,19 +211,19 @@ Release:	0.%{gitdate}.1
 Source0:	https://github.com/llvm/llvm-project/archive/refs/tags/llvmorg-%{ver}%{?relc:-%{relc}}.tar.gz
 # llvm-spirv-translator and friends
 Source20:	https://github.com/KhronosGroup/SPIRV-LLVM-Translator/archive/refs/heads/%{?spirv_is_main:master}%{!?spirv_is_main:llvm_release_%{major1}0}.tar.gz#/spirv-llvm-translator-%{ver}.tar.gz
-Release:	2
+Release:	1
 %endif
 # SPIRV-Headers: ship the newer of the SPIRV-Tools/DEPS pin and the
 # translator spirv-headers-tag.conf. Newer headers are a superset, and
 # %prep overwrites the translator conf when Source21 differs.
-# spirv-llvm-translator llvm_release_230 @ 1ee3ded1f308
-# (backport: OpBranchConditional branch weights; headers pin still cb42dec)
+# spirv-llvm-translator llvm_release_230 @ 0a86eddc08bf
+# (backports: emit SPV_EXT_bfloat16_arithmetic, reject FPRoundingMode on
+# SPV_INTEL_fp_conversions). Headers pin 5c6004e, nine commits past cb42dec,
+# including SPV_EXT_bfloat16_arithmetic.
 # Tools stay on SPIRV-Tools v2026.4 (ef96ed76, same commit as v2026.4.rc2
 # and vulkan-sdk-1.4.363.0). That DEPS pin is still headers 49654312.
-# The translator needs cb42dec for SPV_INTEL_subgroup_bitcast_shuffle.
-# glslang known_good has moved to untagged 251c437 (headers 86f980c, one
-# commit past cb42dec). Stay on the v2026.4 release.
-Source21:	https://github.com/KhronosGroup/SPIRV-Headers/archive/cb42dec3830d3ac67fa449ecdc0c0f73d5e74498.tar.gz
+# Newer headers are a superset, so Tools keeps building against 5c6004e.
+Source21:	https://github.com/KhronosGroup/SPIRV-Headers/archive/5c6004e758e0c80185ef2cee93ae5c10fa342a5b.tar.gz
 # A known good commit for SPIRV-Tools is usually listed at
 # https://github.com/KhronosGroup/glslang/blob/main/known_good.json
 # v2026.4 (ef96ed76). known_good is now untagged 251c437 on main.
@@ -3749,7 +3749,9 @@ EOF
 	done
 	for libdir in %{buildroot}%{wasi_sysroot}/lib/*; do
 		[ -d "$libdir" ] || continue
-		for f in "$libdir"/libc++* "$libdir"/libc++abi* "$libdir"/libunwind* "$libdir"/libc++experimental*; do
+		# libc++* already matches libc++abi* and libc++experimental*.
+		# Listing those globs again makes rpm fail with "File listed twice".
+		for f in "$libdir"/libc++* "$libdir"/libunwind*; do
 			[ -e "$f" ] || continue
 			echo "$f" | sed -e 's,^%{buildroot},,' >>$SPECPART
 		done
