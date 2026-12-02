@@ -3742,7 +3742,14 @@ EOF
 		%{wasi_sysroot}/share/libc++ \
 		%{wasi_sysroot}/share/libcxx \
 		%{wasi_sysroot}/share/libc++abi \
-		%{wasi_sysroot}/share/libunwind; do
+		%{wasi_sysroot}/share/libunwind \
+		%{wasi_sysroot}/include/__libunwind_config.h \
+		%{wasi_sysroot}/include/libunwind.h \
+		%{wasi_sysroot}/include/libunwind.modulemap \
+		%{wasi_sysroot}/include/unwind.h \
+		%{wasi_sysroot}/include/unwind_arm_ehabi.h \
+		%{wasi_sysroot}/include/unwind_itanium.h \
+		%{wasi_sysroot}/include/mach-o; do
 		if [ -e %{buildroot}$path ]; then
 			echo "$path" >>$SPECPART
 		fi
