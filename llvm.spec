@@ -31,6 +31,12 @@
 %define build_lto 1
 %define _disable_ld_no_undefined 1
 
+# eu-strip of libLLVM.so is OOM-killed when find-debuginfo uses
+# -j%{_smp_build_ncpus}. The killed strip leaves a *.debug.XXXXXX
+# file that is not part of the debuginfo package (znver1 704286).
+# This -j overrides the earlier one from _smp_build_ncpus.
+%define _find_debuginfo_opts -j1
+
 %if %{cross_compiling}
 # When bootstrapping to a new architecture, we use gcc for
 # reasons of paranoia (Thompson attack) -- better not to
