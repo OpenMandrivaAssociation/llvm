@@ -217,7 +217,7 @@ Release:	0.%{gitdate}.1
 Source0:	https://github.com/llvm/llvm-project/archive/refs/tags/llvmorg-%{ver}%{?relc:-%{relc}}.tar.gz
 # llvm-spirv-translator and friends
 Source20:	https://github.com/KhronosGroup/SPIRV-LLVM-Translator/archive/refs/heads/%{?spirv_is_main:master}%{!?spirv_is_main:llvm_release_%{major1}0}.tar.gz#/spirv-llvm-translator-%{ver}.tar.gz
-Release:	1
+Release:	2
 %endif
 # SPIRV-Headers: ship the newer of the SPIRV-Tools/DEPS pin and the
 # translator spirv-headers-tag.conf. Newer headers are a superset, and
@@ -381,6 +381,11 @@ Patch91:	SPRIV-Tools-soname.patch
 # This needs to be cleaned up before sending it upstream
 Patch95:	spirv-llvm-translator-use-just-built-spirv-tools.patch
 Patch99:	bootstrap-gcc-nostdlib.patch
+
+# wasi-libcxx-locale-base-api: LLVM 23 dropped the __wasi__->musl locale backend; without it localization cannot build against wasi-libc (breaks Firefox/forks RLBox wasm builds); drop when upstream re-adds WASI support
+# wasi.h restores musl stuff along with patch 110
+Source110:	wasi.h
+Patch110:	llvm23.1.7-wasi-libcxx-musl-shim.patch
 
 # Patches 2000+ are for crosscompiling only
 Patch2000:	llvm-21.1.8-crosscompile.patch
@@ -2034,6 +2039,13 @@ if [[ "${SHIPPED_SPIRV_HEADERS_VERSION}" != "${TRANSLATOR_SPIRV_HEADERS_VERSION}
 fi
 mv SPIRV-Headers-* llvm/projects/SPIRV-Headers
 mv SPIRV-Tools-* llvm/projects/SPIRV-Tools
+
+# WASI locale backend for wasi-libcxx: LLVM 23 dropped the __wasi__->musl
+# locale mapping, so localization cannot build against wasi-libc without it.
+# See the comment block inside wasi.h for details. Needed by Firefox/forks
+# RLBox wasm sandbox builds. Drop when upstream restores WASI support.
+cp %{S:110} libcxx/include/__locale_dir/support/wasi.h
+
 %autopatch -p1 -M 1999
 %if %{with default_compilerrt}
 patch -p1 -b -z .crt~ <%{S:62}
@@ -2069,6 +2081,7 @@ sed -i -e "s,5\.3,$LUAVER,g" lldb/test/API/lua_api/TestLuaAPI.py lldb/CMakeLists
 %if %{cross_compiling}
 patch -p1 -b -z .2000~ <%{S:2000}
 %endif
+
 
 %build
 # FIXME do we need to enable cross-project-tests anywhere?
@@ -3010,11 +3023,11 @@ if [ -d %{wasi_sysroot} ]; then
 			-DLIBCXX_CXX_ABI=libcxxabi \
 			-DLIBCXX_ENABLE_EXCEPTIONS=OFF \
 			-DLIBCXX_ENABLE_EXPERIMENTAL_LIBRARY=OFF \
-			-DLIBCXX_ENABLE_FILESYSTEM=OFF \
+			-DLIBCXX_ENABLE_FILESYSTEM=ON\
 			-DLIBCXX_ENABLE_SHARED=OFF \
 			-DLIBCXX_ENABLE_THREADS=$threads \
 			-DLIBCXX_HAS_EXTERNAL_THREAD_API=OFF \
-			-DLIBCXX_ENABLE_LOCALIZATION=OFF \
+			-DLIBCXX_ENABLE_LOCALIZATION=ON \
 			-DLIBCXX_HAS_MUSL_LIBC=OFF \
 			-DLIBCXX_HAS_PTHREAD_API=$threads \
 			-DLIBCXX_HAS_WIN32_THREAD_API=OFF \
@@ -3312,6 +3325,13 @@ if [ -d build-wasi-libcxx-p1 ]; then
 		mkdir -p %{buildroot}%{wasi_sysroot}/lib/wasm32-wasip1-threads
 		cp -a %{buildroot}%{wasi_sysroot}/lib/wasm32-unknown-wasip1-threads/. \
 			%{buildroot}%{wasi_sysroot}/lib/wasm32-wasip1-threads/
+	fi
+	# clang's WebAssembly driver searches <sysroot>/include/c++/v1 for
+	# libc++ headers with an explicit --sysroot, and does not consult
+	# per-triple dirs there. Point it at the default (non-threads)
+	# variant; the per-triple layout is kept for anything that needs it.
+	if [ -d %{buildroot}%{wasi_sysroot}/include/wasm32-wasip1/c++ ]; then
+		ln -sfn wasm32-wasip1/c++ %{buildroot}%{wasi_sysroot}/include/c++
 	fi
 fi
 %endif
@@ -3728,9 +3748,11 @@ Provides:	wasi-libcxx = %{EVRD}
 libc++, libc++abi and libunwind built for wasm32-wasip1 and
 wasm32-wasip1-threads, installed into %{wasi_sysroot}.
 
-Exceptions, localization and filesystem support are disabled.
-Compile with -fno-exceptions (the wasm32-wasip1-clang++ wrapper
-from wasi-libc does this automatically).
+Exceptions are disabled; compile with -fno-exceptions (the
+wasm32-wasip1-clang++ wrapper from wasi-libc does this
+automatically). Localization and filesystem support are enabled,
+as required by C++ consumers of the sysroot like Firefox
+RLBox-sandboxed libraries.
 
 This subpackage replaces the former standalone wasi-libcxx
 source package, which duplicated the LLVM tarball.
