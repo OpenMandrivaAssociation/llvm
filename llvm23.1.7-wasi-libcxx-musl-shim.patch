@@ -1,0 +1,23 @@
+--- a/libcxx/include/__locale_dir/locale_base_api.h	2026-11-30 15:42:02.000000000 -0500
++++ b/libcxx/include/__locale_dir/locale_base_api.h	2026-12-08 14:27:23.281969906 -0500
+@@ -122,6 +122,9 @@
+ #    include <__locale_dir/support/fuchsia.h>
+ #  elif _LIBCPP_LIBC_LLVM_LIBC
+ #    include <__locale_dir/support/llvm_libc.h>
++#  elif defined(__wasi__)
++// WASI libc is musl-derived and provides musl's locale API.
++#    include <__locale_dir/support/wasi.h>
+ #  elif defined(__linux__)
+ #    include <__locale_dir/support/linux.h>
+ #  elif _LIBCPP_LIBC_NEWLIB
+
+--- a/libcxx/include/CMakeLists.txt       2026-11-30 15:42:02.000000000 -0500
++++ b/libcxx/include/CMakeLists.txt       2026-12-09 11:58:56.371301252 -0500
+@@ -549,6 +549,7 @@
+   __locale_dir/support/llvm_libc.h
+   __locale_dir/support/netbsd.h
+   __locale_dir/support/newlib.h
++  __locale_dir/support/wasi.h
+   __locale_dir/support/no_locale/characters.h
+   __locale_dir/support/no_locale/conversions.h
+   __locale_dir/support/no_locale/formatting.h
