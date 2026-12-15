@@ -202,7 +202,7 @@
 
 Summary:	Low Level Virtual Machine (LLVM)
 Name:		llvm
-Version:	23.1.7%{?relc:~%{relc}}
+Version:	23.1.8%{?relc:~%{relc}}
 %define ver %(echo %{version} |cut -d'~' -f1)
 License:	Apache 2.0 with linking exception
 Group:		Development/Other
@@ -222,7 +222,7 @@ Release:	1
 # SPIRV-Headers: ship the newer of the SPIRV-Tools/DEPS pin and the
 # translator spirv-headers-tag.conf. Newer headers are a superset, and
 # %prep overwrites the translator conf when Source21 differs.
-# spirv-llvm-translator llvm_release_230 @ 0a86eddc08bf
+# spirv-llvm-translator llvm_release_230 @ 75fe29c7b615
 # (backports: emit SPV_EXT_bfloat16_arithmetic, reject FPRoundingMode on
 # SPV_INTEL_fp_conversions). Headers pin 5c6004e, nine commits past cb42dec,
 # including SPV_EXT_bfloat16_arithmetic.
