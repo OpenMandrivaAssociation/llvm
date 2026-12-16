@@ -1,0 +1,13 @@
+--- a/libcxx/include/__locale_dir/locale_base_api.h
++++ b/libcxx/include/__locale_dir/locale_base_api.h
+@@ -122,6 +122,10 @@
+ #    include <__locale_dir/support/fuchsia.h>
+ #  elif _LIBCPP_LIBC_LLVM_LIBC
+ #    include <__locale_dir/support/llvm_libc.h>
++#  elif defined(__wasi__)
++// WASI libc provides the POSIX *_l locale API implemented by newlib.h.
++// The generic fallback includes ibm.h, which redefines strtof_l and vasprintf.
++#    include <__locale_dir/support/newlib.h>
+ #  elif defined(__linux__)
+ #    include <__locale_dir/support/linux.h>
+ #  elif _LIBCPP_LIBC_NEWLIB
